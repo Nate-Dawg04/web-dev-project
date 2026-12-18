@@ -1,0 +1,266 @@
+:root {
+    color-scheme: light;
+    --ink: #172820;
+    --muted: #4b5d52;
+    --forest: #174735;
+    --paper: #fbfaf6;
+    --sage: #e5eee2;
+    --line: #cbd5c9;
+    --heading-font: Georgia, "Times New Roman", serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 1rem/1.6 system-ui, sans-serif;
+}
+
+.container {
+    width: min(100% - 2.5rem, 68rem);
+    margin-inline: auto;
+}
+
+a {
+    text-underline-offset: 0.2em;
+}
+
+a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+}
+
+.site-header {
+    background: var(--forest);
+    color: white;
+}
+
+.site-nav,
+.site-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1.25rem;
+}
+
+.site-nav {
+    min-height: 4rem;
+    justify-content: space-between;
+    padding-block: 0.6rem;
+}
+
+.site-nav ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.site-nav a {
+    color: inherit;
+    font-size: 0.94rem;
+}
+
+.nav-home {
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.intro {
+    background: var(--sage);
+    border-bottom: 1px solid var(--line);
+}
+
+.intro-content {
+    padding-block: clamp(2.3rem, 6vw, 5rem);
+}
+
+h1,
+h2 {
+    margin: 0;
+    color: var(--forest);
+    font-family: var(--heading-font);
+    font-weight: 400;
+    line-height: 1.08;
+}
+
+h1 {
+    font-size: clamp(2.8rem, 8vw, 6.4rem);
+    letter-spacing: -0.045em;
+}
+
+.role {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.5rem;
+    margin: 0.65rem 0 1.25rem;
+    font-size: clamp(0.97rem, 2vw, 1.2rem);
+    font-weight: 650;
+}
+
+.summary {
+    max-width: 63ch;
+    margin: 0;
+    color: var(--muted);
+}
+
+.resume-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+    gap: clamp(2.2rem, 6vw, 5rem);
+    padding-block: 2.5rem 3rem;
+}
+
+h2 {
+    padding-bottom: 0.65rem;
+    border-bottom: 2px solid var(--forest);
+    font-size: 2rem;
+}
+
+h3,
+h4 {
+    margin: 0;
+    line-height: 1.4;
+}
+
+h3 { font-size: 1.12rem; }
+h4 { font-size: 0.95rem; }
+
+.position {
+    padding-block: 1.15rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.position-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.35rem 1rem;
+}
+
+.position p,
+.position ul {
+    margin: 0.6rem 0 0;
+}
+
+.position ul {
+    padding-inline-start: 1.15rem;
+}
+
+.position li + li {
+    margin-top: 0.3rem;
+}
+
+.organization,
+.dates {
+    color: var(--muted);
+    font-size: 0.88rem;
+}
+
+.position .organization,
+.position .dates {
+    margin: 0.2rem 0 0;
+}
+
+.dates { font-variant-numeric: tabular-nums; }
+
+.resume-sidebar {
+    display: grid;
+    align-content: start;
+    gap: 2rem;
+}
+
+.resume-sidebar h3 { margin-top: 1rem; }
+
+.resume-sidebar p {
+    margin: 0.25rem 0 0;
+}
+
+.resume-sidebar .degree { margin-top: 0.65rem; }
+
+.education-facts,
+.skill-groups {
+    margin-block: 0.9rem;
+}
+
+.education-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem 1.5rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: 0.4rem;
+    background: var(--sage);
+}
+
+.education-facts dt {
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.education-facts dd,
+.skill-groups dd {
+    margin: 0;
+}
+
+.education-facts dd,
+.skill-groups dt {
+    font-weight: 650;
+}
+
+.skill-groups div + div { margin-top: 0.65rem; }
+
+.skill-groups dd { color: var(--muted); }
+
+.site-footer {
+    border-top: 1px solid var(--line);
+    padding-block: 1.15rem 1.7rem;
+}
+
+.site-footer a { color: var(--forest); }
+
+@media (max-width: 48rem) {
+    .resume-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 30rem) {
+    .role { flex-direction: column; }
+    .role-divider { display: none; }
+    .position-header { flex-direction: column; }
+}
+
+@media print {
+    .site-header,
+    .site-footer {
+        display: none;
+    }
+
+    .intro {
+        background: white;
+    }
+
+    .intro-content {
+        padding-block: 0 1rem;
+    }
+
+    .resume-layout {
+        grid-template-columns: 1.8fr 1fr;
+        gap: 1.5rem;
+        padding-block: 1rem 0;
+    }
+
+    .position,
+    .resume-sidebar section {
+        break-inside: avoid;
+    }
+
+    body { font-size: 0.83rem; }
+
+    h1 { font-size: 2.4rem; }
+    h2 { font-size: 1.45rem; }
+}

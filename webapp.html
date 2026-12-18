@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tiny Traffic</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #142d36;
+            --muted: #46616a;
+            --paper: #f5f5eb;
+            --green: #176448;
+            --road: #344852;
+            --red: #a72b2b;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: var(--paper);
+            color: var(--ink);
+            font: 1rem/1.45 system-ui, sans-serif;
+        }
+
+        .container { width: min(100% - 2rem, 61rem); margin-inline: auto; }
+
+        header { padding-block: 1.2rem 1rem; }
+        header a { color: var(--green); font-weight: 650; }
+        h1 { margin: 0.45rem 0 0.2rem; font-size: clamp(2.3rem, 7vw, 4rem); line-height: 1.04; }
+        header p { margin: 0.55rem 0 0; max-width: 62ch; }
+
+        main {
+            display: grid;
+            grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+            gap: 1rem;
+            align-items: start;
+            padding-bottom: 2rem;
+        }
+
+        .board {
+            position: relative;
+            aspect-ratio: 1.04;
+            container-type: inline-size;
+            overflow: hidden;
+            border-radius: 1rem;
+            background: #cce0ae;
+            border: 1px solid #8da971;
+            isolation: isolate;
+        }
+
+        .road { position: absolute; background: var(--road); }
+        .road.vertical { inset: 0 36%; border-inline: 3px solid #a6b3aa; }
+        .road.horizontal { inset: 36% 0; border-block: 3px solid #a6b3aa; }
+        .road::after { content: ""; position: absolute; }
+        .road.vertical::after {
+            inset: 0 calc(50% - 1px);
+            background: repeating-linear-gradient(#c0c9c9 0 9px, transparent 9px 19px);
+        }
+        .road.horizontal::after {
+            inset: calc(50% - 1px) 0;
+            background: repeating-linear-gradient(90deg, #c0c9c9 0 9px, transparent 9px 19px);
+        }
+
+        .junction {
+            position: absolute;
+            inset: 36%;
+            background: var(--road);
+            display: grid;
+            place-items: center;
+        }
+
+        .signal {
+            display: grid;
+            place-items: center;
+            width: 64%;
+            aspect-ratio: 1;
+            border-radius: 50%;
+            border: 2px solid #c0d0d3;
+            color: #d0dadc;
+            background: #23333b;
+            font-size: 8cqw;
+            line-height: 1;
+        }
+
+        .signal[data-active="true"] {
+            border-color: #b3f1ae;
+            color: #b3f1ae;
+        }
+
+        .lane {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            gap: 0.65cqw;
+        }
+
+        .lane[data-direction="0"], .lane[data-direction="2"] { width: 10%; }
+        .lane[data-direction="1"], .lane[data-direction="3"] { height: 10%; }
+        .lane[data-direction="0"] { left: 38%; bottom: 65%; flex-direction: column-reverse; }
+        .lane[data-direction="1"] { left: 65%; top: 38%; flex-direction: row; }
+        .lane[data-direction="2"] { left: 52%; top: 65%; flex-direction: column; }
+        .lane[data-direction="3"] { right: 65%; top: 52%; flex-direction: row-reverse; }
+
+        .car {
+            position: relative;
+            flex: none;
+            display: block;
+            width: 2.6cqw;
+            height: 3.3cqw;
+            background: #f0bc46;
+            border: 1px solid #23343b;
+            border-radius: 0.7cqw;
+            box-shadow: 0 1px 1px #192a36;
+        }
+
+        .car::before {
+            content: "";
+            position: absolute;
+            inset: 25% 15%;
+            background: #243a4a;
+            border-radius: 0.25cqw;
+        }
+
+        .lane[data-direction="1"] .car, .lane[data-direction="3"] .car {
+            width: 3.3cqw;
+            height: 2.6cqw;
+        }
+
+        .car:nth-child(3n + 2) { background: #78d7d0; }
+        .car:nth-child(3n + 3) { background: #f29885; }
+
+        .corner {
+            position: absolute;
+            width: 29%;
+            padding: 0.45rem;
+            border: 1px solid #8da971;
+            border-radius: 0.6rem;
+            background: #eff5dc;
+            font-size: clamp(0.69rem, 2.8cqw, 0.92rem);
+        }
+
+        .corner[data-direction="0"] { top: 4%; left: 4%; }
+        .corner[data-direction="1"] { top: 4%; right: 4%; }
+        .corner[data-direction="2"] { bottom: 4%; right: 4%; }
+        .corner[data-direction="3"] { bottom: 4%; left: 4%; }
+
+        .corner strong, .corner span { display: block; }
+        .corner strong { font-size: 1.16em; }
+        .corner .incoming { margin-top: 0.22rem; color: var(--muted); }
+        .corner[data-pressure="high"] { background: #ffefd0; border-color: #a56726; }
+        .corner[data-pressure="jam"] { background: #ffe0db; border-color: var(--red); }
+
+        .panel {
+            background: #fffefa;
+            border: 1px solid #bfcfc9;
+            border-radius: 1rem;
+            padding: 1rem;
+        }
+
+        .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin: 0; }
+        .stats div { background: #eaf2e7; border-radius: 0.55rem; padding: 0.6rem; }
+        .stats dt { font-size: 0.85rem; color: var(--muted); }
+        .stats dd { margin: 0; font-size: 1.4rem; font-weight: 750; }
+
+        h2 { margin: 0.85rem 0 0.25rem; font-size: 1.2rem; }
+        .rules { color: var(--muted); margin: 0 0 0.65rem; font-size: 0.9rem; }
+
+        button {
+            font: inherit;
+            cursor: pointer;
+            border-radius: 0.55rem;
+            border: 1px solid var(--green);
+            padding: 0.6rem 0.7rem;
+        }
+
+        button:focus-visible, a:focus-visible { outline: 3px solid #9b531a; outline-offset: 3px; }
+
+        .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+        .choices button { text-align: start; color: var(--ink); background: #edf7ee; }
+        .choices button[data-current="true"] { background: var(--green); color: white; }
+        .choices button:hover:not(:disabled) { box-shadow: inset 0 0 0 1px currentColor; }
+        .choices button:disabled { opacity: 0.6; cursor: default; }
+        .choices b, .choices span { display: block; }
+        .choices span { font-size: 0.78rem; }
+        .choices b span { display: inline; font-size: inherit; }
+
+        #result { margin: 0.75rem 0; min-height: 2.9em; }
+        #result[data-state="lost"] { color: var(--red); font-weight: 700; }
+        #result[data-state="won"] { color: var(--green); font-weight: 700; }
+        #reset { background: white; color: var(--green); }
+
+        @media (max-width: 44rem) {
+            main { grid-template-columns: minmax(0, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <header class="container">
+        <a href="index.html">Back to Chef Curry</a>
+        <h1>Tiny Traffic</h1>
+        <p>Get 36 cars through the intersection in 12 turns. If any incoming lane fills past 8 cars, traffic jams and you lose.</p>
+    </header>
+    <main class="container">
+        <section class="board" aria-label="Intersection and incoming queues">
+            <div class="road vertical"></div>
+            <div class="road horizontal"></div>
+            <div class="junction"><div class="signal" id="signal" aria-hidden="true">•</div></div>
+        </section>
+
+        <section class="panel" aria-labelledby="controls">
+            <dl class="stats">
+                <div><dt>Turns used</dt><dd id="turn-count">0 / 12</dd></div>
+                <div><dt>Cars cleared</dt><dd id="score">0 / 36</dd></div>
+            </dl>
+
+            <h2 id="controls">Choose who gets green</h2>
+            <p class="rules">Keeping a green light clears up to 2 cars per lane. Switching clears only 1 per lane as traffic starts moving. New cars arrive after your move.</p>
+            <div class="choices">
+                <button type="button" data-axis="0">
+                    <b><span aria-hidden="true">↕</span> North–South</b>
+                    <span class="signal-mode"></span>
+                </button>
+                <button type="button" data-axis="1">
+                    <b><span aria-hidden="true">↔</span> East–West</b>
+                    <span class="signal-mode"></span>
+                </button>
+            </div>
+            <p id="result" role="status"></p>
+            <button type="button" id="reset">Restart</button>
+        </section>
+    </main>
+
+    <script>
+        const directions = ["North", "East", "South", "West"];
+        const waves = [
+            [0, 2, 0, 2], [1, 2, 1, 1], [2, 0, 2, 0], [2, 0, 1, 1],
+            [0, 3, 0, 3], [1, 2, 0, 2], [2, 0, 2, 0], [2, 1, 2, 0],
+            [0, 2, 1, 2], [0, 2, 0, 1], [2, 0, 2, 0], [1, 1, 2, 0]
+        ];
+        const target = 36;
+        const laneLimit = 8;
+        const board = document.querySelector(".board");
+        const signal = document.getElementById("signal");
+        const turnCount = document.getElementById("turn-count");
+        const score = document.getElementById("score");
+        const result = document.getElementById("result");
+        const reset = document.getElementById("reset");
+        const choices = Array.from(document.querySelectorAll("[data-axis]"));
+        let game;
+
+        const streets = directions.map((direction, index) => {
+            const lane = document.createElement("div");
+            lane.className = "lane";
+            lane.dataset.direction = index;
+            lane.setAttribute("aria-hidden", "true");
+
+            const corner = document.createElement("div");
+            corner.className = "corner";
+            corner.dataset.direction = index;
+            const title = document.createElement("strong");
+            title.textContent = direction;
+            const waiting = document.createElement("span");
+            const incoming = document.createElement("span");
+            incoming.className = "incoming";
+            corner.append(title, waiting, incoming);
+            board.append(lane, corner);
+            return { lane, corner, waiting, incoming };
+        });
+
+        function releaseFor(axis) {
+            const capacity = game.axis === null || game.axis === axis ? 2 : 1;
+            return game.queues.map((count, index) => index % 2 === axis ? Math.min(count, capacity) : 0);
+        }
+
+        function projectQueues(released) {
+            return game.queues.map((count, index) => count - released[index] + waves[game.turn][index]);
+        }
+
+        function render() {
+            const arrivals = waves[game.turn];
+            streets.forEach(({ lane, corner, waiting, incoming }, index) => {
+                const count = game.queues[index];
+                const cars = Array.from({ length: Math.min(count, laneLimit) }, () => {
+                    const car = document.createElement("span");
+                    car.className = "car";
+                    return car;
+                });
+                lane.replaceChildren(...cars);
+                waiting.textContent = `${count} waiting`;
+                incoming.textContent = game.finished ? "" : `+${arrivals[index]} next`;
+                corner.dataset.pressure = count > laneLimit ? "jam" : count >= 6 ? "high" : "";
+            });
+
+            signal.textContent = game.axis === null ? "•" : game.axis === 0 ? "↕" : "↔";
+            signal.dataset.active = String(game.axis !== null && !game.finished);
+            turnCount.textContent = `${game.turn} / ${waves.length}`;
+            score.textContent = `${game.cleared} / ${target}`;
+
+            choices.forEach((button, axis) => {
+                button.disabled = game.finished;
+                button.dataset.current = String(game.axis === axis);
+                const label = button.querySelector(".signal-mode");
+                const mode = game.axis === axis ? "Keep green" : game.axis === null ? "Start green" : "Switch";
+                label.textContent = game.finished ? "Shift ended" : mode;
+            });
+        }
+
+        function play(axis) {
+            const released = releaseFor(axis);
+            const cleared = released.reduce((sum, count) => sum + count, 0);
+            game.queues = projectQueues(released);
+            game.cleared += cleared;
+            game.axis = axis;
+            game.turn += 1;
+
+            const jammed = game.queues.findIndex(count => count > laneLimit);
+            const shiftEnded = game.turn === waves.length;
+            game.finished = jammed !== -1 || shiftEnded;
+            if (jammed !== -1) {
+                result.textContent = `${directions[jammed]} jammed with ${game.queues[jammed]} cars. Try serving that lane's wave earlier.`;
+                result.dataset.state = "lost";
+            } else if (shiftEnded) {
+                const won = game.cleared >= target;
+                result.textContent = won
+                    ? `Rush hour cleared! You got ${game.cleared} cars through the intersection.`
+                    : `You kept traffic moving, but cleared only ${game.cleared} of the ${target} cars needed.`;
+                result.dataset.state = won ? "won" : "lost";
+            } else {
+                result.textContent = `${cleared} ${cleared === 1 ? "car cleared" : "cars cleared"} on ${axis === 0 ? "North–South" : "East–West"}.`;
+            }
+            render();
+            if (game.finished) reset.focus();
+        }
+
+        function start() {
+            game = { queues: [2, 1, 1, 2], turn: 0, cleared: 0, axis: null, finished: false };
+            result.textContent = "Check the incoming cars before you choose a light.";
+            result.dataset.state = "";
+            render();
+        }
+
+        choices.forEach((button, axis) => button.addEventListener("click", () => play(axis)));
+        reset.addEventListener("click", start);
+        start();
+    </script>
+</body>
+</html>
